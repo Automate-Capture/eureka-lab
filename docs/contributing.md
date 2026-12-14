@@ -1,7 +1,5 @@
 # Contributing
 
-Thank you for your interest in contributing to EurekaLab!
-
 ## Development Setup
 
 ```bash

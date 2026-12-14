@@ -1,14 +1,16 @@
 # Installation
 
-Install the latest version directly from GitHub:
+Python 3.10 or later and `git` on the path are required. The distribution is named `eureka-lab`; the Python package you import is `sandbox_science`. Dependencies are `numpy`, `pydantic` and `GitPython`. Resource limits use the Linux `resource` module.
+
+Install from GitHub:
 
 ```bash
 pip install git+https://github.com/Automate-Capture/eureka-lab.git
 ```
 
-Requires Python ≥ 3.10.
+The package is not published to PyPI.
 
-### Development install
+## Development install
 
 ```bash
 git clone https://github.com/Automate-Capture/eureka-lab.git
@@ -16,5 +18,3 @@ cd eureka-lab
 pip install -e ".[dev]"
 pytest -q
 ```
-
-> Not published to PyPI — install from source as shown above.

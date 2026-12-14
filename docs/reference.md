@@ -1,6 +1,6 @@
 # API Reference
 
-`EurekaLab` is imported as `sandbox_science`. The public API:
+EurekaLab is imported as `sandbox_science`. These names are exported by `sandbox_science/__init__.py`:
 
 ```python
 import sandbox_science
@@ -76,5 +76,5 @@ Data model.
 
 ### `Sandbox`
 
-Key methods: `cancel()`, `submit()`
+Key methods: `submit()`, and `cancel()`, which only records the run id and does not stop a run.
 

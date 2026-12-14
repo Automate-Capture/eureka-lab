@@ -1,16 +1,16 @@
 # EurekaLab
 
-**Budget‑aware sandbox for autonomous scientific discovery with provenance.**
+EurekaLab (import name `sandbox_science`) runs Python code written by an AI agent in a separate process, refuses it if its estimated cost is over a budget, records every run in a Git repository, and can flag results that look like the agent gaming its own score.
 
-EurekaLab (`sandbox_science`) wraps untrusted, agent‑generated code in a budget‑aware execution environment. It estimates and enforces a cost budget before running, captures every run in a Git‑backed provenance store, and audits results for reward‑hacking — turning the execution environment itself into a first‑class, reusable abstraction.
+!!! note "Status"
+    An experimental implementation, installed from source and not published to PyPI. It has been exercised only by the tests in `tests/` (budget, provenance, reward-hacking checks and packaging). No real agent workload and no performance result is recorded in the repository. It is a convenience wrapper, not a security boundary: see [Architecture](architecture.md#what-it-does-not-do).
 
-## Quick Start
+## Quick start
 
 ```python
 import tempfile
 from sandbox_science import Sandbox, ExperimentRequest
 
-# A sandbox enforces a cost budget and records provenance
 sandbox = Sandbox(workspace=tempfile.mkdtemp())
 
 request = ExperimentRequest(
@@ -23,7 +23,8 @@ request = ExperimentRequest(
 result = sandbox.submit(request)
 print(result.success)                  # True
 print(result.run_log.stdout.strip())   # hello from the sandbox
-print(result.cost_actual.total_cost)   # measured cost, <= budget
+print(result.cost_actual.total_cost)   # cost computed from the run time
+print(result.provenance.sha)           # Git commit holding the results
 ```
 
-See [Installation](getting-started/installation.md) and the [Quick Start guide](getting-started/quick-start.md) to go further, or the [API Reference](reference.md).
+See [Installation](getting-started/installation.md), the [Quick Start guide](getting-started/quick-start.md) and the [API Reference](reference.md).

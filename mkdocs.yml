@@ -1,6 +1,6 @@
 site_name: EurekaLab
 site_url: https://automate-capture.github.io/eureka-lab/
-site_description: "Budget‑aware sandbox for autonomous scientific discovery with provenance."
+site_description: "Runs agent-written Python in a child process with a cost budget and a Git record of each run."
 site_author: Andrew Young
 repo_url: https://github.com/Automate-Capture/eureka-lab
 repo_name: Automate-Capture/eureka-lab
