@@ -1,4 +1,4 @@
-"""Runs agent-written code in a child process under a cost budget, with a per-run Git record and a simple result auditor."""
+"""Runs agent-written code under a cost budget with a per-run Git record and a result auditor."""
 
 __version__ = "0.1.0"
 
