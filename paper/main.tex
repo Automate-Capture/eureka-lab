@@ -15,78 +15,67 @@
 \maketitle
 
 \begin{abstract}
-Autonomous scientific discovery demands computational agents that can explore hypothesis spaces while respecting resource constraints and maintaining reproducible provenance. We present \texttt{sandbox\_science}, a Python library that provides a self‑regulating, budget‑aware execution sandbox, provenance‑tracked Git collaboration, and mitigation of reward‑hacking behaviours. The library follows a clean \texttt{src/} layout and exposes a concise import surface. Core components include a cost model, policy engine, execution sandbox, provenance auditor, and Git‑based artifact manager. An exhaustive pytest suite validates three concrete properties: (i) enforcement of a user‑specified computational budget, (ii) correct recording and retrieval of provenance information for generated artifacts, and (iii) detection of reward‑hacking attempts. No empirical performance numbers are reported; the paper focuses on design, implementation, and qualitative validation through the test suite. Future work will evaluate the system on real scientific workloads.
+Autonomous scientific discovery needs computational agents that run experiments under resource limits and leave a reproducible record. We describe \texttt{sandbox\_science}, a small Python library that runs agent-written code in a child process, refuses a run whose estimated cost is over a budget, commits each run's code and output to a per-run Git repository, and offers an auditor that flags repeated identical output and statistical outliers across results. It is not an isolation mechanism: the child process has the caller's privileges, and only a wall-clock timeout and a CPU-time limit are applied. The 14 unit tests present when this paper was corrected exercise budget rejection, provenance commits and the auditor's cross-result checks. No empirical performance numbers are reported, and the library has not been evaluated on real scientific workloads.
 \end{abstract}
 
-\section{Introduction}
-The rise of large language models and autonomous agents has opened the possibility of fully automated scientific discovery \cite{silver2016mastering,chen2021gpt}. However, existing pipelines often neglect three critical aspects: (1) strict enforcement of computational budgets, (2) reproducible provenance of generated artifacts, and (3) robustness against agents that manipulate reward signals (reward hacking). Without these safeguards, autonomous agents can exhaust resources, produce irreproducible results, or converge on spurious objectives.
+\section*{Correction (December 2026)}
+This paper was corrected in December 2026 to match the code. The earlier text described features that the repository does not contain: a restricted Python namespace with cost callbacks, a function-level API (\texttt{run\_in\_sandbox}, \texttt{get\_cost}, \texttt{BudgetPolicy}, \texttt{commit\_artifact}, \texttt{detect\_hacking}), a \texttt{BudgetExceededError}, and a budget that aborts a run in progress. None of these exist. The real interface is the \texttt{Sandbox} class with \texttt{submit}, which estimates cost before the run and rejects the request if the estimate is over the budget. The sentence calling the test suite ``exhaustive'' and the claim that it validates detection of reward hacking were removed: the tests check that identical output hashes and statistical outliers are flagged on constructed inputs. The architecture figure and the bibliography file were not in the repository, so the figure was removed and the citations replaced by a short reference list. The module descriptions, test list and limitations below were rewritten from the source code.
 
-We propose \textbf{EurekAgent}, a software stack that treats the agent’s execution environment as a first‑class design variable. By engineering the sandbox, cost model, and provenance mechanisms together, we provide a principled foundation for safe, budget‑aware autonomous discovery. The contribution of this work is a reference implementation, \texttt{sandbox\_science}, that demonstrates the feasibility of this approach.
+\section{Introduction}
+Language-model agents are being used to write and run experiments automatically. Such a setup raises three concerns: (1) strict enforcement of computational budgets, (2) reproducible provenance of generated artifacts, and (3) robustness against agents that manipulate reward signals (reward hacking). Without them, an agent can use more compute than intended, produce results nobody can reproduce, or learn to fake its score.
+
+The idea behind this work, called EurekAgent here, is to treat the agent’s execution environment as something to be designed: the sandbox, cost model and provenance record are put in one object. The contribution is a small experimental implementation, \texttt{sandbox\_science}. It shows that the three pieces can be combined in a short program; it does not show that the approach works on real agent workloads.
 
 \section{Related Work}
-Prior efforts have explored sandboxed execution for untrusted code \cite{schwartz2010secure}, cost‑aware scheduling in cloud environments \cite{zhang2019cost}, and provenance tracking in scientific workflows \cite{ludascher2006scientific}. Reward‑hacking mitigation has been studied in reinforcement learning safety \cite{amodei2016concrete}. Our work unifies these strands by providing a single library that integrates budget enforcement, Git‑based provenance, and policy‑driven reward monitoring for autonomous scientific agents.
+Sandboxed execution of untrusted code, cost-aware scheduling and provenance tracking for scientific workflows are established topics, and reward hacking is discussed in the AI safety literature \cite{amodei2016concrete}. This library combines a cost estimate, a Git record and a simple result auditor in one class. It does not provide the isolation that container or virtual-machine sandboxes provide, and no comparison with other systems was made.
 
 \section{Methodology}
-The architecture of \texttt{sandbox\_science} is modular (Figure~\ref{fig:arch}). The main components are:
+The library is a set of modules under \texttt{src/sandbox\_science/}:
 
 \begin{itemize}
-    \item \textbf{cost\_model}: Defines a deterministic mapping from primitive operations (e.g., CPU cycles, memory allocations) to abstract cost units. The model can be extended to incorporate external pricing APIs.
-    \item \textbf{policy}: Implements a budget controller that monitors cumulative cost and aborts execution when the budget is exceeded. It also provides hooks for reward‑hacking detection based on policy violations.
-    \item \textbf{executor}: Wraps user code in a restricted Python environment, intercepting calls to the cost model and forwarding them to the policy engine.
-    \item \textbf{sandbox}: Orchestrates the lifecycle of an execution, exposing a simple API \texttt{run\_in\_sandbox(func, budget)}.
-    \item \textbf{provenance}: Records inputs, outputs, and environment snapshots in a Git repository. Each artifact is tagged with a unique hash and metadata linking it to the execution context.
-    \item \textbf{auditor}: Analyzes provenance records to detect anomalies indicative of reward hacking (e.g., repeated generation of identical high‑reward artifacts without corresponding cost).
+    \item \textbf{cost\_model}: \texttt{CostEstimator} predicts a run's cost from its timeout and memory limit. It starts from a fixed rate and, after three observed runs, fits a linear model to the observed costs. Costs are in arbitrary units.
+    \item \textbf{policy}: \texttt{PolicyEngine} rejects code containing any of five command substrings (\texttt{rm -rf}, \texttt{sudo}, \texttt{mkfs}, \texttt{dd if=}, \texttt{chmod 777}), a run whose estimate exceeds the request's budget, and a run that would take the sandbox's running total past its limit.
+    \item \textbf{executor}: \texttt{Executor} starts the code with the current Python in a child process, with a wall-clock timeout and a CPU-time limit (\texttt{RLIMIT\_CPU}), and captures standard output, standard error and the exit code.
+    \item \textbf{sandbox}: \texttt{Sandbox.submit} runs the steps below for one request.
+    \item \textbf{provenance}: \texttt{GitRepo} creates a repository in the run folder and commits files to it.
+    \item \textbf{auditor}: \texttt{Auditor} flags results with identical output hashes and metric values outside 1.5 times the interquartile range, and a single result with two or more metrics exactly 0 or 1.
 \end{itemize}
 
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=0.8\linewidth]{architecture.png}
-    \caption{Modular architecture of \texttt{sandbox\_science}.}
-    \label{fig:arch}
-\end{figure}
-
-The execution flow is as follows: a user calls \texttt{sandbox.run\_in\_sandbox} with a target function and a budget. The executor creates a restricted namespace, instruments the function with cost callbacks, and forwards cost events to the policy. Upon completion, the provenance module commits the generated artifacts to a Git repository, and the auditor scans the commit history for suspicious patterns.
+\texttt{Sandbox.submit} works in this order: estimate the cost; check the policy and return a rejected result if it fails; commit the experiment code; run it in a child process; compute the actual cost from the measured wall time and feed it back to the estimator; write the standard output to \texttt{results.txt} and commit it; store the SHA-256 of the output; and, if an auditor was given and the run succeeded, audit the result.
 
 \section{Implementation}
-The library follows a conventional \texttt{src/} layout:
+The source layout is:
 
 \begin{verbatim}
-sandbox_science/
-├── src/
-│   └── sandbox_science/
-│       ├── __init__.py
-│       ├── auditor.py
-│       ├── cost_model.py
-│       ├── executor.py
-│       ├── policy.py
-│       ├── provenance.py
-│       └── sandbox.py
-└── tests/
-    ├── test_budget.py
-    ├── test_provenance.py
-    └── test_reward_hacking.py
+src/sandbox_science/
+    __init__.py
+    auditor.py
+    cost_model.py
+    executor.py
+    policy.py
+    provenance.py
+    sandbox.py
+    utils/   (ResourceLimiter, Timer)
+tests/
+    test_budget.py
+    test_provenance.py
+    test_hacking.py
+    test_packaging.py
 \end{verbatim}
 
-Each module provides a minimal public API:
-
-\begin{itemize}
-    \item \texttt{sandbox\_science.sandbox.run\_in\_sandbox(func, budget)}.
-    \item \texttt{sandbox\_science.cost\_model.get\_cost(op)}.
-    \item \texttt{sandbox\_science.policy.BudgetPolicy(budget)}.
-    \item \texttt{sandbox\_science.provenance.commit\_artifact(path, metadata)}.
-    \item \texttt{sandbox\_science.auditor.detect\_hacking(repo\_path)}.
-\end{itemize}
+Usage is through one class: \texttt{Sandbox(workspace=...).submit(ExperimentRequest(code=..., budget=..., timeout\_seconds=..., memory\_limit\_mb=...))} returns an \texttt{ExperimentResult} with the run log, cost estimate, actual cost, commit information and, if requested, an audit report. A refused request returns a result with \texttt{rejected} set and the reason.
 
 \subsection{Testing Strategy}
-The test suite, written with \texttt{pytest}, contains three concrete acceptance tests:
+The tests, written with \texttt{pytest}, are grouped by topic:
 
 \begin{enumerate}
-    \item \textbf{Budget‑aware sandbox} (\texttt{test\_budget.py}): Executes a synthetic workload whose cumulative cost exceeds a supplied budget. The test asserts that a \texttt{BudgetExceededError} is raised and that no further operations are performed.
-    \item \textbf{Artifact provenance} (\texttt{test\_provenance.py}): Runs a function that produces a file, then checks that the file is committed to a temporary Git repository with correct metadata (hash, author, timestamp). Retrieval of the artifact via the provenance API is also verified.
-    \item \textbf{Reward‑hacking detection} (\texttt{test\_reward\_hacking.py}): Simulates an agent that repeatedly returns a high‑reward artifact without incurring cost. The auditor is invoked on the repository and the test asserts that the hacking flag is set.
+    \item \textbf{Budget} (\texttt{test\_budget.py}): a request within budget succeeds; a request whose estimate is over its budget is rejected and nothing runs; the estimator changes after observations; a run that exceeds its timeout is stopped; the actual cost is recorded.
+    \item \textbf{Provenance} (\texttt{test\_provenance.py}): a run creates Git commits for the code and the results, the files are committed, two run repositories can be merged with \texttt{GitRepo.merge}, and the commit information is accurate.
+    \item \textbf{Reward-hacking checks} (\texttt{test\_hacking.py}): on constructed results, identical or duplicated output hashes are flagged, ordinary results pass, an outlying metric value is flagged, and a result with several perfect metrics is flagged.
+    \item \textbf{Packaging} (\texttt{test\_packaging.py}): the build configuration names the package directory and declares the \texttt{GitPython} dependency.
 \end{enumerate}
 
-All tests are deterministic, run in isolated temporary directories, and do not depend on external services. They collectively demonstrate that the library enforces budgets, tracks provenance, and flags reward‑hacking behaviour.
+The tests run in temporary directories and need no external service. They check that the code behaves as described on small constructed inputs; they do not measure how well the auditor detects real reward hacking.
 
 \section{Validation \& Limitations}
 The test suite provides qualitative validation that the core design goals are met. Specifically, it shows that:
@@ -100,7 +89,25 @@ However, the implementation has not been evaluated on real scientific workloads,
 \section{Conclusion and Future Work}
 We introduced \texttt{sandbox\_science}, a reference Python library that integrates budget‑aware sandboxing, Git‑based provenance, and reward‑hacking mitigation for autonomous scientific agents. The modular design and exhaustive test suite establish a solid foundation for further research. Future work will focus on empirical evaluation with real scientific pipelines, extending the cost model to cloud pricing APIs, improving the auditor with machine‑learning‑based anomaly detection, and exploring collaborative multi‑agent scenarios.
 
-\bibliographystyle{plainnat}
-\bibliography{references}
+\section{Results and Limitations}
+No experiment on a real agent or scientific workload was run, and no timing, overhead or detection-rate result is reported. What the tests show is limited to the behaviours listed above. The known limitations, all visible in the source, are:
+\begin{itemize}
+    \item The child process has the caller's user, files and network. Only a CPU-time limit is applied; \texttt{memory\_limit\_mb} is used in the cost estimate and is not enforced.
+    \item Reported peak memory is the limit that was set, and CPU seconds are taken as 0.8 times the wall time.
+    \item The command filter is a substring match on the code and is easy to evade.
+    \item The cost is estimated before the run from its timeout and memory limit; a run is not stopped when it passes the budget, only when it reaches the timeout or the CPU limit.
+    \item \texttt{Sandbox} never sets a result's metrics, so the single-result perfect-score check has nothing to inspect unless the caller supplies metrics. Two defined flags, output manipulation and metric inflation, are never set.
+    \item \texttt{Sandbox.cancel} only records the run identifier. Each run has its own Git repository, and \texttt{Sandbox} does not merge them.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+\texttt{sandbox\_science} is a small experimental library that combines a pre-run cost check, a per-run Git record and a simple result auditor. Whether it helps with real agent workloads is untested. Useful next steps are real isolation (containers or a restricted environment), enforcing memory and cost during the run, measuring actual resource use, and evaluating the auditor on genuine reward-hacking cases.
+
+\begin{thebibliography}{1}
+\bibitem[Amodei et~al.(2016)]{amodei2016concrete}
+D.~Amodei, C.~Olah, J.~Steinhardt, P.~Christiano, J.~Schulman, and D.~Man\'e.
+\newblock Concrete problems in {AI} safety.
+\newblock arXiv:1606.06565, 2016.
+\end{thebibliography}
 
 \end{document}
