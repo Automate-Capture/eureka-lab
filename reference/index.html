@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Budget‑aware sandbox for autonomous scientific discovery with provenance.">
+        <meta name="description" content="Runs agent-written Python in a child process with a cost budget and a Git record of each run.">
       
       
         <meta name="author" content="Andrew Young">
@@ -1127,7 +1127,7 @@
 
 
 <h1 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h1>
-<p><code>EurekaLab</code> is imported as <code>sandbox_science</code>. The public API:</p>
+<p>EurekaLab is imported as <code>sandbox_science</code>. These names are exported by <code>sandbox_science/__init__.py</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sandbox_science</span>
 </code></pre></div>
 <h3 id="auditflag"><code>AuditFlag</code><a class="headerlink" href="#auditflag" title="Permanent link">&para;</a></h3>
@@ -1165,7 +1165,7 @@
 <h3 id="runlog"><code>RunLog</code><a class="headerlink" href="#runlog" title="Permanent link">&para;</a></h3>
 <p>Data model.</p>
 <h3 id="sandbox"><code>Sandbox</code><a class="headerlink" href="#sandbox" title="Permanent link">&para;</a></h3>
-<p>Key methods: <code>cancel()</code>, <code>submit()</code></p>
+<p>Key methods: <code>submit()</code>, and <code>cancel()</code>, which only records the run id and does not stop a run.</p>
 
 
 

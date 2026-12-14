@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Budget‑aware sandbox for autonomous scientific discovery with provenance.">
+        <meta name="description" content="Runs agent-written Python in a child process with a cost budget and a Git record of each run.">
       
       
         <meta name="author" content="Andrew Young">
@@ -606,6 +606,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#what-it-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does not do
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -732,6 +743,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#what-it-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does not do
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -753,52 +775,71 @@
 
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
-<p>EurekaLab is organized around a small set of modules that form a pipeline:</p>
+<p><code>Sandbox.submit</code> (<code>sandbox.py</code>) passes one request through these steps in order:</p>
 <pre class="mermaid"><code>flowchart LR
-    A["Cost model"]
-    B["Policy engine"]
-    C["Executor"]
-    D["Provenance"]
-    E["Auditor"]
-    A --&gt; B
-    B --&gt; C
-    C --&gt; D
-    D --&gt; E</code></pre>
+    A["Cost estimate"] --&gt; B["Policy check"]
+    B --&gt; C["Commit code"]
+    C --&gt; D["Run in child process"]
+    D --&gt; E["Commit results"]
+    E --&gt; F["Audit (optional)"]</code></pre>
+<ol>
+<li><strong>Estimate.</strong> <code>CostEstimator.estimate</code> predicts cost from the request's timeout and memory limit. It starts from a fixed rate and, once it has seen three runs, fits a linear model to the observed costs.</li>
+<li><strong>Check.</strong> <code>PolicyEngine.is_allowed</code> rejects code containing any of <code>rm -rf</code>, <code>sudo</code>, <code>mkfs</code>, <code>dd if=</code>, <code>chmod 777</code>; a run whose estimate exceeds the request's <code>budget</code>; and a run that would push the sandbox's running total past its <code>budget_limit</code> (default 100).</li>
+<li><strong>Commit the code.</strong> <code>GitRepo</code> makes a new repository in the run folder and commits <code>experiment.py</code>.</li>
+<li><strong>Run.</strong> <code>Executor.run</code> starts the code with the current Python in a child process, with a wall-clock timeout and a CPU-time limit, and captures stdout, stderr and the exit code in a <code>RunLog</code>.</li>
+<li><strong>Record.</strong> The actual cost is computed from the measured wall time, fed back to the estimator and added to the running total. Standard output is written to <code>results.txt</code> and committed, and its SHA-256 is stored as <code>output_hash</code>.</li>
+<li><strong>Audit</strong> (only if an <code>Auditor</code> was given and the run succeeded). <code>Auditor.verify</code> checks the single result. <code>Auditor.cross_validate</code> compares several results.</li>
+</ol>
+<p>Costs are in arbitrary units, not money: 0.001 per second of wall time plus 0.000001 per megabyte.</p>
 <h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
+<p>All under <code>src/sandbox_science/</code>.</p>
 <table>
 <thead>
 <tr>
 <th>Module</th>
-<th>Description</th>
+<th>Contents</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>auditor</code></td>
-<td>—</td>
+<td><code>sandbox</code></td>
+<td><code>Sandbox</code> (the facade), <code>ExperimentRequest</code>, <code>ExperimentResult</code></td>
 </tr>
 <tr>
 <td><code>cost_model</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>executor</code></td>
-<td>—</td>
+<td><code>CostEstimator</code>, <code>ExecutionSpec</code>, <code>CostEstimate</code>, <code>CostActual</code></td>
 </tr>
 <tr>
 <td><code>policy</code></td>
-<td>—</td>
+<td><code>PolicyEngine</code>, <code>PolicyDecision</code></td>
+</tr>
+<tr>
+<td><code>executor</code></td>
+<td><code>Executor</code>, <code>RunLog</code></td>
 </tr>
 <tr>
 <td><code>provenance</code></td>
-<td>—</td>
+<td><code>GitRepo</code> (<code>init</code>, <code>commit</code>, <code>log</code>, <code>merge</code>), <code>CommitInfo</code>, <code>MergeResult</code></td>
 </tr>
 <tr>
-<td><code>sandbox</code></td>
-<td>—</td>
+<td><code>auditor</code></td>
+<td><code>Auditor</code>, <code>AuditReport</code>, <code>CrossValReport</code>, <code>AuditFlag</code></td>
+</tr>
+<tr>
+<td><code>utils</code></td>
+<td><code>ResourceLimiter</code>, <code>Timer</code></td>
 </tr>
 </tbody>
 </table>
+<h2 id="what-it-does-not-do">What it does not do<a class="headerlink" href="#what-it-does-not-do" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>It is not isolation.</strong> The child process has the same user, files and network as the caller. The only limit applied to it is a CPU-time limit (<code>RLIMIT_CPU</code>). <code>memory_limit_mb</code> is used when estimating cost and is not enforced on the process.</li>
+<li><strong>Resource figures are approximate.</strong> <code>peak_memory_mb</code> is reported as the limit you set, not a measurement, and <code>cpu_seconds</code> is 0.8 times the wall time.</li>
+<li><strong>The command filter is a substring match</strong> on the code text. It is easy to get around and is not a safety control.</li>
+<li><strong>The auditor sees little by default.</strong> <code>Sandbox</code> never fills <code>ExperimentResult.metrics</code>, so the per-result <code>PERFECT_SCORE</code> check (two or more metrics exactly 0 or 1) has nothing to inspect unless a caller sets <code>metrics</code>. The flags <code>OUTPUT_MANIPULATION</code> and <code>METRIC_INFLATION</code> are defined but nothing sets them. <code>cross_validate</code> flags identical output hashes and, for metrics with at least three results, values outside 1.5 times the interquartile range.</li>
+<li><strong><code>Sandbox.cancel(run_id)</code></strong> only records the id; no run checks it.</li>
+<li><strong>Provenance is per run.</strong> <code>GitRepo.merge</code> can combine two run repositories, but <code>Sandbox</code> does not call it.</li>
+</ul>
 
 
 

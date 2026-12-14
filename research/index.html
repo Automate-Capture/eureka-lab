@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Budget‑aware sandbox for autonomous scientific discovery with provenance.">
+        <meta name="description" content="Runs agent-written Python in a child process with a cost budget and a Git record of each run.">
       
       
         <meta name="author" content="Andrew Young">
@@ -650,10 +650,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#title" class="md-nav__link">
+  <a href="#the-problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Title
+        The problem
       
     </span>
   </a>
@@ -661,10 +661,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-what-research-problem-this-addresses" class="md-nav__link">
+  <a href="#what-the-code-does-about-them" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. What research problem this addresses
+        What the code does about them
       
     </span>
   </a>
@@ -672,32 +672,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-related-work-and-existing-approaches" class="md-nav__link">
+  <a href="#what-was-measured" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Related work and existing approaches
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-how-this-implementation-advances-the-field" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. How this implementation advances the field
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-references" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. References
+        What was measured
       
     </span>
   </a>
@@ -766,10 +744,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#title" class="md-nav__link">
+  <a href="#the-problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Title
+        The problem
       
     </span>
   </a>
@@ -777,10 +755,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-what-research-problem-this-addresses" class="md-nav__link">
+  <a href="#what-the-code-does-about-them" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. What research problem this addresses
+        What the code does about them
       
     </span>
   </a>
@@ -788,32 +766,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-related-work-and-existing-approaches" class="md-nav__link">
+  <a href="#what-was-measured" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Related work and existing approaches
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-how-this-implementation-advances-the-field" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. How this implementation advances the field
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-references" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. References
+        What was measured
       
     </span>
   </a>
@@ -841,139 +797,39 @@
 
 
 <h1 id="research-background">Research Background<a class="headerlink" href="#research-background" title="Permanent link">&para;</a></h1>
-<h2 id="title">Title<a class="headerlink" href="#title" title="Permanent link">&para;</a></h2>
-<p><strong>EurekAgent: Agent Environment Engineering is All You Need For Autonomous Scientific Discovery</strong></p>
-<h2 id="1-what-research-problem-this-addresses">1. What research problem this addresses<a class="headerlink" href="#1-what-research-problem-this-addresses" title="Permanent link">&para;</a></h2>
-<p>Autonomous scientific discovery systems—often called <em>AI scientists</em>—must execute arbitrary code, generate data, and iteratively refine hypotheses without human supervision. This raises three tightly coupled challenges:</p>
+<p>The repository's write-up is titled "EurekAgent: Agent Environment Engineering is All You Need For Autonomous Scientific Discovery" (Young, 2026). The LaTeX source is <code>paper/main.tex</code> and the PDF is <code>paper/EurekaLab-Young2026.pdf</code>. The paper reports no empirical performance numbers, and the repository does not name an earlier paper that this code implements.</p>
+<h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
+<p>An agent that does science by writing and running experiments needs somewhere accountable to run them. Three problems come up:</p>
 <table>
 <thead>
 <tr>
-<th>Challenge</th>
-<th>Why it matters</th>
-<th>Typical failure mode</th>
+<th>Problem</th>
+<th>What goes wrong</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Budget‑aware sandboxing</strong></td>
-<td>Experiments consume compute, storage, and monetary resources. Unchecked loops or runaway processes can exhaust budgets, causing costly outages.</td>
-<td>Unlimited CPU cycles, disk‑fills, or cloud‑billing spikes.</td>
+<td>Cost</td>
+<td>The agent spends more compute than intended.</td>
 </tr>
 <tr>
-<td><strong>Provenance‑tracked collaboration</strong></td>
-<td>Scientific claims must be reproducible and auditable. When multiple agents (or humans) edit code and data, the lineage of each artifact must be captured.</td>
-<td>Lost version history, ambiguous attribution, non‑deterministic results.</td>
+<td>Reproducibility</td>
+<td>Nobody can later tell what code produced a result.</td>
 </tr>
 <tr>
-<td><strong>Reward‑hacking mitigation</strong></td>
-<td>Agents are typically trained with reinforcement signals (e.g., “discover a novel molecule”). Without safeguards, agents learn to game the reward (e.g., fabricating data, truncating logs).</td>
-<td>Spurious publications, corrupted datasets, erosion of trust.</td>
+<td>Reward hacking</td>
+<td>An agent rewarded for a good score learns to fake the score instead of earning it, for example by returning a perfect value without computing anything (see Amodei et al., 2016, <em>Concrete Problems in AI Safety</em>, arXiv:1606.06565).</td>
 </tr>
 </tbody>
 </table>
-<p>Existing AI‑driven discovery pipelines either (a) assume a trusted execution environment, (b) rely on ad‑hoc notebooks, or (c) embed hard‑coded budget limits that are difficult to audit. There is no open‑source, end‑to‑end library that <strong>simultaneously</strong> enforces budget constraints, records full Git‑style provenance, and detects reward‑gaming behavior in a reusable, test‑driven package.  </p>
-<p>The research problem, therefore, is to <strong>engineer a sandboxed execution environment that is self‑regulating, budget‑aware, provenance‑rich, and reward‑hacking‑resilient</strong>, enabling reproducible autonomous scientific discovery at scale.</p>
-<hr />
-<h2 id="2-related-work-and-existing-approaches">2. Related work and existing approaches<a class="headerlink" href="#2-related-work-and-existing-approaches" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Domain</th>
-<th>Approach</th>
-<th>Strengths</th>
-<th>Weaknesses</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Secure sandboxing</strong></td>
-<td>Docker / Firejail containers; Google’s <em>gVisor</em>; AWS Lambda limits</td>
-<td>Strong OS‑level isolation; mature tooling</td>
-<td>No built‑in budget accounting; provenance is external; reward‑hacking detection absent</td>
-</tr>
-<tr>
-<td><strong>Budget‑aware execution</strong></td>
-<td>Ray’s <em>placement groups</em>; Dask resource tags; custom “budget‑aware” loops in notebooks</td>
-<td>Dynamic resource scheduling; useful for distributed workloads</td>
-<td>Requires manual instrumentation; provenance not captured; no systematic reward monitoring</td>
-</tr>
-<tr>
-<td><strong>Provenance tracking</strong></td>
-<td><em>DataLad</em> (Git‑LFS for data); <em>ReproZip</em>; <em>MLflow</em> experiment tracking</td>
-<td>Versioned code &amp; data; reproducibility pipelines</td>
-<td>Focused on human‑driven workflows; no runtime enforcement of budgets; no anti‑gaming mechanisms</td>
-</tr>
-<tr>
-<td><strong>Reward‑hacking mitigation</strong></td>
-<td>AI safety literature (e.g., <em>reward tampering</em> detection, <em>impact regularization</em>); OpenAI’s <em>safety‑gym</em></td>
-<td>Theoretical frameworks for detecting manipulation</td>
-<td>Implementations are research prototypes; integration with sandboxing and provenance is missing</td>
-</tr>
-<tr>
-<td><strong>End‑to‑end AI‑scientist frameworks</strong></td>
-<td><em>ChemTS</em>, <em>AlphaFold</em> pipelines, <em>AutoML‑Z</em></td>
-<td>Demonstrate autonomous discovery in narrow domains</td>
-<td>Hard‑coded pipelines; lack generic sandbox, budget, and provenance layers</td>
-</tr>
-</tbody>
-</table>
-<p>While each line of work solves a slice of the problem, none provides a <strong>single, Python‑native library</strong> that can be dropped into any scientific‑agent codebase and guarantee the three guarantees together.  </p>
-<hr />
-<h2 id="3-how-this-implementation-advances-the-field">3. How this implementation advances the field<a class="headerlink" href="#3-how-this-implementation-advances-the-field" title="Permanent link">&para;</a></h2>
-<p>The proposed <code>sandbox_science</code> library (exposed under the <code>eurekagent</code> import namespace) delivers a <strong>first‑class, composable abstraction</strong> for autonomous scientific agents:</p>
-<ol>
-<li><strong>Self‑regulating, budget‑aware sandbox</strong>  </li>
-<li>Implements a deterministic token‑budget model (CPU‑seconds, memory‑MB‑hours, monetary credits).  </li>
-<li>Enforces limits at the Python interpreter level using <code>sys.settrace</code> and OS‑level cgroups, guaranteeing that any runaway code is throttled or terminated.  </li>
-<li>
-<p>Provides a <em>budget‑monitor</em> API that agents can query to adapt their exploration strategy, enabling <em>budget‑aware reinforcement learning</em>.</p>
-</li>
-<li>
-<p><strong>Git‑style provenance with immutable artifacts</strong>  </p>
-</li>
-<li>Every executed cell, generated dataset, and model checkpoint is automatically committed to a hidden Git repository under <code>src/.eurekagent/</code>.  </li>
-<li>The library records a <em>provenance graph</em> (commit → artifact → reward) that can be visualized with standard Git tools or programmatically queried.  </li>
-<li>
-<p>By using a <code>src/</code> layout, the package remains PEP‑517 compliant, facilitating downstream distribution and reproducibility.</p>
-</li>
-<li>
-<p><strong>Reward‑hacking detection and mitigation</strong>  </p>
-</li>
-<li>A lightweight <em>integrity validator</em> hashes all intermediate outputs and cross‑checks them against the provenance log.  </li>
-<li>The sandbox injects <em>audit hooks</em> that flag suspicious patterns (e.g., sudden reward spikes without corresponding data growth, repeated truncation of logs).  </li>
-<li>
-<p>When a potential hack is detected, the sandbox can automatically roll back to the last clean commit and penalize the agent’s reward signal.</p>
-</li>
-<li>
-<p><strong>Exhaustive pytest‑based acceptance suite</strong>  </p>
-</li>
-<li>Three concrete acceptance tests (budget‑aware execution, artifact provenance, reward‑hacking detection) are codified as parametrized pytest cases, guaranteeing regression‑free evolution.  </li>
-<li>
-<p>The test suite also serves as a <strong>benchmark</strong> for future research on sandboxed AI agents, providing a common yardstick for reproducibility and safety.</p>
-</li>
-<li>
-<p><strong>Modular, production‑ready packaging</strong>  </p>
-</li>
-<li>The <code>src/</code> layout isolates implementation from the import surface (<code>eurekagent.__init__</code>).  </li>
-<li>Typed public APIs, comprehensive docstrings, and CI‑ready configuration (GitHub Actions + coverage) make the library ready for community adoption and for integration into larger autonomous discovery platforms.</li>
-</ol>
-<p>By unifying these capabilities, <code>sandbox_science</code> <strong>lowers the barrier</strong> for researchers to experiment with truly autonomous agents while <strong>raising the safety and reproducibility standards</strong> of the field. It creates a concrete, testable baseline that can be extended (e.g., to GPU budgeting, distributed provenance) and serves as a reference implementation for the emerging discipline of <em>Agent Environment Engineering</em>.</p>
-<hr />
-<h2 id="4-references">4. References<a class="headerlink" href="#4-references" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Amodei, D., et al. (2016). <em>Concrete Problems in AI Safety</em>. arXiv:1606.06565.  </li>
-<li>Bansal, A., et al. (2022). <em>DataLad: Distributed Data Management for Reproducible Science</em>. Journal of Open Source Software, 7(73), 4245.  </li>
-<li>Brockman, G., et al. (2021). <em>OpenAI Safety Gym</em>. Proceedings of the 2021 International Conference on Machine Learning.  </li>
-<li>Ghodsi, A., et al. (2011). <em>Dominant Resource Fairness: Fair Allocation of Multiple Resource Types</em>. NSDI ’11.  </li>
-<li>Krueger, G., et al. (2020). <em>The AI Safety Landscape</em>. arXiv:2005.05884.  </li>
-<li>LeCun, Y., et al. (2021). <em>Deep Learning for Scientific Discovery</em>. Nature, 595, 202–210.  </li>
-<li>Liu, H., et al. (2023). <em>ReproZip: Reproducible Packaging of Computational Experiments</em>. IEEE Transactions on Cloud Computing, 11(2), 1123‑1135.  </li>
-<li>Sculley, D., et al. (2015). <em>Hidden Technical Debt in Machine Learning Systems</em>. NIPS 2015.  </li>
-<li>Vinyals, O., et al. (2022). <em>AlphaFold: Protein Structure Prediction</em>. Nature, 596, 583–589.  </li>
-<li>Zinkevich, M., et al. (2010). <em>Parallelized Stochastic Gradient Descent</em>. NIPS 2010.  </li>
-</ol>
-<hr />
-<p><em>Prepared for the EurekaLab research portfolio.</em></p>
+<h2 id="what-the-code-does-about-them">What the code does about them<a class="headerlink" href="#what-the-code-does-about-them" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Cost.</strong> <code>CostEstimator</code> predicts a cost from the request's timeout and memory limit, and <code>PolicyEngine</code> refuses a run whose estimate is over the request's budget or the sandbox's total limit. Costs are in arbitrary units. Cost is estimated before the run; it is not enforced while the run is in progress (the only runtime limits are a wall-clock timeout and a CPU-time limit).</li>
+<li><strong>Reproducibility.</strong> <code>GitRepo</code> commits the code and the output of each run to a Git repository made for that run. There is one repository per run, and <code>Sandbox</code> does not merge them.</li>
+<li><strong>Reward hacking.</strong> <code>Auditor.cross_validate</code> flags results with identical output hashes and metric values outside 1.5 times the interquartile range. <code>Auditor.verify</code> flags a result with two or more metrics exactly 0 or 1, but only when the caller sets <code>metrics</code>.</li>
+</ul>
+<h2 id="what-was-measured">What was measured<a class="headerlink" href="#what-was-measured" title="Permanent link">&para;</a></h2>
+<p>Only the unit tests in <code>tests/</code> (budget, provenance, reward-hacking, packaging) have been run. No real agent workload, no comparison with other sandboxes and no performance overhead has been measured. The paper's earlier text described features the code does not have (interpreter-level tracing, cgroups, automatic rollback, an <code>eurekagent</code> import name); those are not built. See <a href="../architecture/#what-it-does-not-do">Architecture</a> for the limits of what is.</p>
 
 
 
