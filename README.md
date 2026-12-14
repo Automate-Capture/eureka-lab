@@ -25,17 +25,16 @@ EurekaLab puts the three answers in one object, `Sandbox`. It estimates a run's 
 
 ```bash
 pip install git+https://github.com/Automate-Capture/eureka-lab.git
-pip install GitPython
 ```
 
-Python 3.10 or later, and `git` on the path. The distribution is named `eureka-lab`; the Python package you import is **`sandbox_science`**. The second line is needed because `pyproject.toml` declares only `numpy` and `pydantic`, while `provenance.py` imports `git` (GitPython). Resource limits use the Linux `resource` module.
+Python 3.10 or later, and `git` on the path. The distribution is named `eureka-lab`; the Python package you import is **`sandbox_science`**. Dependencies are `numpy`, `pydantic` and `GitPython`. Resource limits use the Linux `resource` module.
 
 To work on it locally:
 
 ```bash
 git clone https://github.com/Automate-Capture/eureka-lab.git
 cd eureka-lab
-pip install -e ".[dev]" GitPython
+pip install -e ".[dev]"
 pytest -q
 ```
 

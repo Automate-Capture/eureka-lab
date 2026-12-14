@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "eureka-lab"
 version = "0.1.0"
-description = "Budget‑aware sandbox for autonomous scientific discovery with provenance."
+description = "Runs agent-written Python in a child process with a cost budget, records each run in Git, and flags repeated identical output."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
     "numpy>=1.24",
     "pydantic>=2.0",
+    "GitPython>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,9 @@ Homepage = "https://github.com/Automate-Capture/eureka-lab"
 Documentation = "https://automate-capture.github.io/eureka-lab/"
 Repository = "https://github.com/Automate-Capture/eureka-lab"
 Issues = "https://github.com/Automate-Capture/eureka-lab/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sandbox_science"]
 
 [tool.ruff]
 line-length = 100

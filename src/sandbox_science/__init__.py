@@ -1,4 +1,4 @@
-"""Budget-aware sandbox with Git provenance and reward-hacking mitigation."""
+"""Runs agent-written code in a child process under a cost budget, with a per-run Git record and a simple result auditor."""
 
 __version__ = "0.1.0"
 
